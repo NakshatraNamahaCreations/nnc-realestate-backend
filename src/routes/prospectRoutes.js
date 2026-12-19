@@ -1,7 +1,7 @@
 import express from 'express';
 import {
   getProspects, getProspectSummary, getProspect, createProspect,
-  updateProspect, logAttempt, deleteProspect, convertProspect,
+  updateProspect, logAttempt, deleteProspect, convertProspect, toggleShortlist,
 } from '../controllers/prospectController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
@@ -15,6 +15,7 @@ router.route('/')
   .post(createProspect);
 
 router.post('/:id/attempt', logAttempt);
+router.put('/:id/shortlist', toggleShortlist);
 router.post('/:id/convert', convertProspect);
 
 router.route('/:id')

@@ -41,6 +41,9 @@ const prospectSchema = new mongoose.Schema(
     },
     dropReason: { type: String, trim: true },
 
+    // Starred by hand — the enquiries worth coming back to first.
+    shortlisted: { type: Boolean, default: false, index: true },
+
     callAttempts: { type: Number, default: 0, min: 0 },
     lastAttemptAt: { type: Date },
     nextFollowUp: { type: Date, index: true },

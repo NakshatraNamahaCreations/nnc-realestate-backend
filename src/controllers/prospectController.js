@@ -4,25 +4,68 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
 import { pickAgentForLead, assignLead } from '../services/assignmentService.js';
 
+const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const endOfToday = () => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; };
+
+/** Statuses that still need somebody to do something. */
+const OPEN = ['new', 'attempted', 'contacted', 'qualified'];
+
+/**
+ * The saved views behind the Prospects menu. Each one is only a filter, so a
+ * view composes with the ordinary status / source / search filters on top.
+ *
+ *   new         — nobody has touched the enquiry yet
+ *   working     — someone has tried or spoken
+ *   today       — a call-back is booked for today
+ *   backlog     — the call-back date went by with nothing logged
+ *   due         — today's and the backlog together
+ *   shortlisted — starred by hand
+ *   all         — no view filter at all
+ */
+export const PROSPECT_VIEWS = [
+  'all', 'new', 'working', 'today', 'backlog', 'due',
+  'shortlisted', 'qualified', 'converted', 'junk',
+];
+
+const viewFilter = (view) => {
+  switch (view) {
+    case 'new':         return { status: 'new' };
+    case 'working':     return { status: { $in: ['attempted', 'contacted'] } };
+    case 'qualified':   return { status: 'qualified' };
+    case 'converted':   return { status: 'converted' };
+    case 'junk':        return { status: { $in: ['junk', 'dropped'] } };
+    case 'shortlisted': return { shortlisted: true };
+    case 'today':       return { status: { $in: OPEN }, nextFollowUp: { $gte: startOfToday(), $lte: endOfToday() } };
+    case 'backlog':     return { status: { $in: OPEN }, nextFollowUp: { $lt: startOfToday() } };
+    case 'due':         return { status: { $in: OPEN }, nextFollowUp: { $lte: endOfToday() } };
+    default:            return {};
+  }
+};
+
+/** Agents only ever see their own enquiries. */
+const scope = (user) => (user.role === 'agent' ? { assignedTo: user._id } : {});
+
 const buildFilter = (req) => {
   const q = req.query;
-  const filter = req.user.role === 'agent' ? { assignedTo: req.user._id } : {};
+  const filter = { ...scope(req.user), ...viewFilter(q.view) };
 
+  // An explicit status filter wins over the one a view implies
   if (q.status) filter.status = q.status;
   if (q.source) filter.source = q.source;
   if (q.enquiryFor) filter.enquiryFor = q.enquiryFor;
   if (q.assignedTo) filter.assignedTo = q.assignedTo;
   if (q.unassigned === 'true') filter.assignedTo = null;
+  if (q.shortlisted === 'true') filter.shortlisted = true;
+  if (q.city) filter.city = new RegExp(q.city, 'i');
 
-  // Tab views
-  if (q.view === 'new') filter.status = 'new';
-  if (q.view === 'working') filter.status = { $in: ['attempted', 'contacted'] };
-  if (q.view === 'qualified') filter.status = 'qualified';
-  if (q.view === 'converted') filter.status = 'converted';
-  if (q.view === 'junk') filter.status = { $in: ['junk', 'dropped'] };
-  if (q.view === 'due') {
-    filter.nextFollowUp = { $lte: new Date() };
-    filter.status = { $in: ['new', 'attempted', 'contacted', 'qualified'] };
+  if (q.from || q.to) {
+    filter.createdAt = {};
+    if (q.from) filter.createdAt.$gte = new Date(q.from);
+    if (q.to) {
+      const end = new Date(q.to);
+      end.setHours(23, 59, 59, 999);
+      filter.createdAt.$lte = end;
+    }
   }
 
   if (q.search) {
@@ -30,6 +73,18 @@ const buildFilter = (req) => {
     filter.$or = [{ name: rx }, { phone: rx }, { email: rx }, { interestedIn: rx }];
   }
   return filter;
+};
+
+/**
+ * Sort By / Order By, as two separate controls. Only known fields are
+ * accepted, so a bad query string cannot reach Mongo.
+ */
+const SORTABLE = ['createdAt', 'updatedAt', 'name', 'nextFollowUp', 'callAttempts', 'status'];
+
+const buildSort = (q) => {
+  const field = SORTABLE.includes(q.sortBy) ? q.sortBy : 'createdAt';
+  const dir = q.order === 'asc' ? '' : '-';
+  return q.sort || `${dir}${field}`;
 };
 
 // @route  GET /api/prospects
@@ -42,7 +97,7 @@ export const getProspects = asyncHandler(async (req, res) => {
     Prospect.find(filter)
       .populate('assignedTo', 'name avatar')
       .populate('convertedToLead', 'name status')
-      .sort(req.query.sort || '-createdAt')
+      .sort(buildSort(req.query))
       .skip((page - 1) * limit)
       .limit(limit),
     Prospect.countDocuments(filter),
@@ -51,28 +106,57 @@ export const getProspects = asyncHandler(async (req, res) => {
   res.json({ success: true, count: prospects.length, total, page, pages: Math.ceil(total / limit) || 1, data: prospects });
 });
 
-// @route  GET /api/prospects/summary
+/**
+ * @route  GET /api/prospects/summary
+ *
+ * One count per saved view, so the menu badges, the tabs and the tiles all
+ * read the same numbers rather than each working them out differently.
+ */
 export const getProspectSummary = asyncHandler(async (req, res) => {
-  const base = req.user.role === 'agent' ? { assignedTo: req.user._id } : {};
-  const open = { $in: ['new', 'attempted', 'contacted', 'qualified'] };
+  const base = scope(req.user);
+  const count = (extra) => Prospect.countDocuments({ ...base, ...extra });
 
-  const [newCount, working, qualified, converted, junk, due, bySource] = await Promise.all([
-    Prospect.countDocuments({ ...base, status: 'new' }),
-    Prospect.countDocuments({ ...base, status: { $in: ['attempted', 'contacted'] } }),
-    Prospect.countDocuments({ ...base, status: 'qualified' }),
-    Prospect.countDocuments({ ...base, status: 'converted' }),
-    Prospect.countDocuments({ ...base, status: { $in: ['junk', 'dropped'] } }),
-    Prospect.countDocuments({ ...base, status: open, nextFollowUp: { $lte: new Date() } }),
-    Prospect.aggregate([{ $match: base }, { $group: { _id: '$source', count: { $sum: 1 } } }, { $sort: { count: -1 } }]),
+  const [counts, addedToday, bySource] = await Promise.all([
+    Promise.all(PROSPECT_VIEWS.map((v) => count(viewFilter(v)))),
+    count({ createdAt: { $gte: startOfToday(), $lte: endOfToday() } }),
+    Prospect.aggregate([
+      { $match: base },
+      { $group: { _id: '$source', count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+    ]),
   ]);
 
   res.json({
     success: true,
     data: {
-      new: newCount, working, qualified, converted, junk, due,
+      ...Object.fromEntries(PROSPECT_VIEWS.map((v, i) => [v, counts[i]])),
+      total: counts[PROSPECT_VIEWS.indexOf('all')],
+      addedToday,
       bySource: bySource.map((s) => ({ source: s._id, count: s.count })),
     },
   });
+});
+
+/**
+ * @route  PUT /api/prospects/:id/shortlist
+ *
+ * Star or unstar an enquiry. Body { shortlisted } sets it outright; with no
+ * body it toggles, which is what the star button in the list sends.
+ */
+export const toggleShortlist = asyncHandler(async (req, res) => {
+  const prospect = await Prospect.findById(req.params.id);
+  if (!prospect) throw new ApiError(404, 'Prospect not found');
+
+  if (req.user.role === 'agent' && String(prospect.assignedTo) !== String(req.user._id)) {
+    throw new ApiError(403, 'You can only shortlist enquiries assigned to you');
+  }
+
+  prospect.shortlisted = typeof req.body?.shortlisted === 'boolean'
+    ? req.body.shortlisted
+    : !prospect.shortlisted;
+  await prospect.save();
+
+  res.json({ success: true, data: prospect });
 });
 
 // @route  GET /api/prospects/:id

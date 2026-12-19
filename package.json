@@ -9,13 +9,14 @@
     "dev:memory": "node src/devServer.js",
     "start": "node src/server.js",
     "seed": "node src/utils/seed.js",
-    "test": "node tests/smoke.test.mjs && node tests/modules.test.mjs && node tests/autoassign.test.mjs && node tests/propertyviews.test.mjs && node tests/propertyassign.test.mjs && node tests/fieldcapture.test.mjs",
+    "test": "node tests/smoke.test.mjs && node tests/modules.test.mjs && node tests/autoassign.test.mjs && node tests/propertyviews.test.mjs && node tests/propertyassign.test.mjs && node tests/fieldcapture.test.mjs && node tests/prospectviews.test.mjs",
     "test:smoke": "node tests/smoke.test.mjs",
     "test:modules": "node tests/modules.test.mjs",
     "test:autoassign": "node tests/autoassign.test.mjs",
     "test:properties": "node tests/propertyviews.test.mjs",
     "test:propassign": "node tests/propertyassign.test.mjs",
-    "test:field": "node tests/fieldcapture.test.mjs"
+    "test:field": "node tests/fieldcapture.test.mjs",
+    "test:prospects": "node tests/prospectviews.test.mjs"
   },
   "keywords": [
     "crm",
