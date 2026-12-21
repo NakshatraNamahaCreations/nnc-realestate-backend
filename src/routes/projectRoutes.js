@@ -1,7 +1,7 @@
 import express from 'express';
 import {
   getProjects, getProjectSummary, getProject,
-  createProject, updateProject, deleteProject,
+  createProject, updateProject, deleteProject, assignProjectManager,
 } from '../controllers/projectController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
@@ -13,6 +13,8 @@ router.get('/summary', getProjectSummary);
 router.route('/')
   .get(getProjects)
   .post(authorize('admin', 'manager'), createProject);
+
+router.put('/:id/manager', authorize('admin', 'manager'), assignProjectManager);
 
 router.route('/:id')
   .get(getProject)

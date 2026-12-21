@@ -13,6 +13,7 @@ import AssignmentRule from '../models/AssignmentRule.js';
 import Contact from '../models/Contact.js';
 import Prospect from '../models/Prospect.js';
 import Project from '../models/Project.js';
+import Unit from '../models/Unit.js';
 import SiteVisit from '../models/SiteVisit.js';
 import Message from '../models/Message.js';
 import MessageTemplate from '../models/MessageTemplate.js';
@@ -515,6 +516,19 @@ const seedContacts = async (users, leads, properties) => {
     { name: 'Lakshmi Interiors', phone: '9848090123', email: 'hello@lakshmiinteriors.in', contactType: 'vendor',
       company: 'Lakshmi Interiors', designation: 'Owner', source: 'referral',
       notes: 'Handover interiors and modular kitchens.' },
+
+    // Flat buyers. Project inventory is booked against these, so the
+    // client-wise view has more than one or two names in it.
+    { name: 'Vignesh Raman', phone: '9849001234', email: 'vignesh.raman@gmail.com', contactType: 'buyer',
+      panNumber: 'ABCPV1234K', source: 'walk_in', notes: 'Booked a 2 BHK, home loan with HDFC.' },
+    { name: 'Sneha Prakash', phone: '9849102345', email: 'sneha.prakash@gmail.com', contactType: 'buyer',
+      panNumber: 'BXTPS5678L', source: 'referral', notes: 'NRI buyer, signs by POA.' },
+    { name: 'Arvind Menon', phone: '9849203456', email: 'arvind.menon@gmail.com', contactType: 'buyer',
+      panNumber: 'CMNPA9012M', source: 'website', notes: 'Investor — holds more than one unit.' },
+    { name: 'Kavya Nandakumar', phone: '9849304567', email: 'kavya.n@gmail.com', contactType: 'buyer',
+      panNumber: 'DKNPK3456N', source: 'exhibition', notes: 'Wants a high floor, east facing.' },
+    { name: 'Ismail Sheriff', phone: '9849405678', email: 'ismail.sheriff@gmail.com', contactType: 'buyer',
+      panNumber: 'EISPS7890P', source: 'portal', notes: 'Villa buyer, cash purchase.' },
   ];
 
   const created = [];
@@ -586,7 +600,20 @@ const seedProjects = async (users) => {
 
   const defs = [
     {
-      name: 'Casagrand Orchard', builderName: 'Casagrand', projectType: 'residential_apartment',
+      name: 'Casagrand Orchard', code: 'ORCHARD', legalName: 'Casagrand Orchard Residences LLP',
+      builderName: 'Casagrand', projectType: 'residential_apartment', startDate: daysAgo(500),
+      blocks: [
+        { name: 'Block A', totalFloors: 5, unitsPerFloor: 4 },
+        { name: 'Block B', totalFloors: 5, unitsPerFloor: 4 },
+      ],
+      unitClasses: [
+        { name: 'Premium', description: 'Corner and park-facing', rateAdjustment: 400 },
+        { name: 'Standard', description: 'Everything else' },
+      ],
+      surveyNumbers: [
+        { number: '124/2A', extent: 180, extentUnit: 'cent', village: 'Velachery', taluk: 'Guindy' },
+        { number: '124/2B', extent: 140, extentUnit: 'cent', village: 'Velachery', taluk: 'Guindy' },
+      ],
       status: 'under_construction', reraNumber: 'TN/29/Building/0123/2024',
       approvals: ['CMDA', 'RERA'], address: { locality: 'Velachery', city: 'Chennai', state: 'Tamil Nadu', pincode: '600042' },
       possessionDate: daysAhead(420), totalLandArea: 3.2, landAreaUnit: 'acre', totalTowers: 3,
@@ -598,7 +625,11 @@ const seedProjects = async (users) => {
       description: 'Gated community off the 100 ft Velachery main road, walking distance to the MRTS.',
     },
     {
-      name: 'Radiance Mandarin', builderName: 'Radiance Realty', projectType: 'residential_apartment',
+      name: 'Radiance Mandarin', code: 'MANDARIN', legalName: 'Radiance Mandarin Private Limited',
+      builderName: 'Radiance Realty', projectType: 'residential_apartment', startDate: daysAgo(1100),
+      blocks: [{ name: 'Tower 1', totalFloors: 4, unitsPerFloor: 3 }],
+      unitClasses: [{ name: 'Standard' }],
+      surveyNumbers: [{ number: '88/1', extent: 5.5, extentUnit: 'acre', village: 'Thoraipakkam', taluk: 'Sholinganallur' }],
       status: 'ready_to_move', reraNumber: 'TN/29/Building/0456/2022',
       approvals: ['CMDA', 'RERA'], address: { locality: 'OMR Thoraipakkam', city: 'Chennai', state: 'Tamil Nadu', pincode: '600097' },
       possessionDate: daysAgo(60), totalLandArea: 5.5, landAreaUnit: 'acre', totalTowers: 4,
@@ -611,7 +642,11 @@ const seedProjects = async (users) => {
       description: 'Ready-to-move towers on OMR with the IT corridor at the doorstep.',
     },
     {
-      name: 'Green Acres Plots', builderName: 'Alliance Group', projectType: 'plotted_development',
+      name: 'Green Acres Plots', code: 'ACRES', legalName: 'Alliance Green Acres LLP',
+      builderName: 'Alliance Group', projectType: 'plotted_development', startDate: daysAhead(30),
+      blocks: [{ name: 'Phase 1', totalFloors: 1, unitsPerFloor: 8 }],
+      unitClasses: [{ name: 'Standard' }],
+      surveyNumbers: [{ number: '201/3', extent: 12, extentUnit: 'acre', village: 'Sholinganallur', taluk: 'Sholinganallur' }],
       status: 'upcoming', approvals: ['DTCP'],
       address: { locality: 'Sholinganallur', city: 'Chennai', state: 'Tamil Nadu', pincode: '600119' },
       launchDate: daysAhead(45), totalLandArea: 12, landAreaUnit: 'acre',
@@ -623,7 +658,11 @@ const seedProjects = async (users) => {
       description: 'DTCP-approved plots launching next quarter, close to the Sholinganallur junction.',
     },
     {
-      name: 'Prestige Courtyards', builderName: 'Prestige Group', projectType: 'villa_community',
+      name: 'Prestige Courtyards', code: 'COURT', legalName: 'Prestige Courtyards Developers',
+      builderName: 'Prestige Group', projectType: 'villa_community', startDate: daysAgo(1400),
+      blocks: [{ name: 'Row A', totalFloors: 1, unitsPerFloor: 6 }],
+      unitClasses: [{ name: 'Premium' }],
+      surveyNumbers: [{ number: '45/7', extent: 8, extentUnit: 'acre', village: 'Porur', taluk: 'Ambattur' }],
       status: 'completed', reraNumber: 'TN/29/Building/0789/2021',
       approvals: ['CMDA', 'RERA'], address: { locality: 'Porur', city: 'Chennai', state: 'Tamil Nadu', pincode: '600116' },
       possessionDate: daysAgo(400), totalLandArea: 8, landAreaUnit: 'acre',
@@ -641,8 +680,104 @@ const seedProjects = async (users) => {
       ...defs[i],
       contactPerson: { name: 'Site Sales Office', phone: '044-4000' + (1000 + i) },
       assignedTo: agents[i % agents.length]._id,
+      manager: manager._id,
+      salesTeam: agents.map((a) => a._id),
       createdBy: manager._id,
     }));
+  }
+  return created;
+};
+
+/**
+ * Inventory: the actual flats, plots and villas inside each project.
+ *
+ * Statuses follow a fixed pattern off the running index rather than anything
+ * random, so the same seed always yields the same counts and a test can assert
+ * on them.
+ */
+const seedUnits = async (users, projects, contacts) => {
+  const manager = users.find((u) => u.role === 'manager') || users[0];
+  const agents = users.filter((u) => u.role === 'agent');
+  const buyers = contacts.filter((c) => ['buyer', 'tenant'].includes(c.contactType));
+  const clients = buyers.length ? buyers : contacts;
+
+  // Per project: how the stack is laid out and what sits on each floor.
+  const plans = {
+    ORCHARD: {
+      blocks: ['Block A', 'Block B'], floors: [1, 5], perFloor: 4,
+      types: [
+        { unitType: '2 BHK', bedrooms: 2, bathrooms: 2, carpetArea: 820, builtUpArea: 985, superBuiltUpArea: 1065, ratePerSqft: 7400, unitClass: 'Standard', parkingSlots: 1 },
+        { unitType: '3 BHK', bedrooms: 3, bathrooms: 3, carpetArea: 1120, builtUpArea: 1340, superBuiltUpArea: 1450, ratePerSqft: 7450, unitClass: 'Premium', parkingSlots: 2 },
+      ],
+    },
+    MANDARIN: {
+      blocks: ['Tower 1'], floors: [1, 4], perFloor: 3,
+      types: [
+        { unitType: '2 BHK', bedrooms: 2, bathrooms: 2, carpetArea: 910, builtUpArea: 1090, superBuiltUpArea: 1180, ratePerSqft: 8200, unitClass: 'Standard', parkingSlots: 1 },
+        { unitType: '3 BHK', bedrooms: 3, bathrooms: 3, carpetArea: 1290, builtUpArea: 1540, superBuiltUpArea: 1675, ratePerSqft: 8250, unitClass: 'Standard', parkingSlots: 2 },
+      ],
+    },
+    ACRES: {
+      blocks: ['Phase 1'], floors: [0, 0], perFloor: 8,
+      types: [
+        { unitType: '1200 sqft plot', bedrooms: 0, carpetArea: 1200, builtUpArea: 1200, superBuiltUpArea: 1200, ratePerSqft: 4000, unitClass: 'Standard' },
+        { unitType: '2400 sqft plot', bedrooms: 0, carpetArea: 2400, builtUpArea: 2400, superBuiltUpArea: 2400, ratePerSqft: 3917, unitClass: 'Standard' },
+      ],
+    },
+    COURT: {
+      blocks: ['Row A'], floors: [0, 0], perFloor: 6,
+      types: [
+        { unitType: '4 BHK Villa', bedrooms: 4, bathrooms: 4, carpetArea: 2240, builtUpArea: 2620, superBuiltUpArea: 2850, ratePerSqft: 9100, unitClass: 'Premium', parkingSlots: 2 },
+      ],
+    },
+  };
+
+  // index % 10 -> status. Everything else stays available.
+  const STATUS_CYCLE = { 3: 'booked', 6: 'sold', 8: 'blocked', 9: 'held' };
+  const TAKEN = ['blocked', 'booked', 'agreement', 'registered', 'sold'];
+
+  const created = [];
+  let n = 0;
+
+  for (const project of projects) {
+    const plan = plans[project.code];
+    if (!plan) continue;
+
+    for (const block of plan.blocks) {
+      for (let floor = plan.floors[0]; floor <= plan.floors[1]; floor += 1) {
+        for (let i = 0; i < plan.perFloor; i += 1) {
+          const spec = plan.types[(floor + i) % plan.types.length];
+          const status = STATUS_CYCLE[n % 10] || 'available';
+          const takenByClient = TAKEN.includes(status);
+          const client = takenByClient ? clients[n % clients.length] : null;
+          const letter = block.replace(/[^A-Za-z0-9]/g, '').slice(-1).toUpperCase();
+
+          const unit = new Unit({
+            project: project._id,
+            block,
+            floor,
+            unitNumber: `${letter}-${floor}${String(i + 1).padStart(2, '0')}`,
+            ...spec,
+            facing: ['east', 'west', 'north', 'south'][n % 4],
+            isCorner: i === 0 || i === plan.perFloor - 1,
+            otherCharges: [
+              { label: 'Car park', amount: (spec.parkingSlots || 0) * 350000 },
+              { label: 'Corpus fund', amount: 75000 },
+            ],
+            status,
+            client: client?._id,
+            bookedAt: takenByClient ? daysAgo(5 + (n % 60)) : undefined,
+            bookedBy: takenByClient ? agents[n % agents.length]._id : undefined,
+            tokenAmount: takenByClient ? 200000 : 0,
+            createdBy: manager._id,
+            history: [{ by: manager._id, to: status, note: 'Seeded' }],
+          });
+          await unit.save();
+          created.push(unit);
+          n += 1;
+        }
+      }
+    }
   }
   return created;
 };
@@ -821,7 +956,7 @@ export const seedAll = async ({ keep = false, quiet = false } = {}) => {
       Property.deleteMany({}), Lead.deleteMany({}), Activity.deleteMany({}),
       Task.deleteMany({}), DailyUpdate.deleteMany({}), Deal.deleteMany({}),
       AssignmentRule.deleteMany({}),
-      Contact.deleteMany({}), Prospect.deleteMany({}), Project.deleteMany({}),
+      Contact.deleteMany({}), Prospect.deleteMany({}), Project.deleteMany({}), Unit.deleteMany({}),
       SiteVisit.deleteMany({}), Message.deleteMany({}), MessageTemplate.deleteMany({}),
     ]);
   }
@@ -860,6 +995,9 @@ export const seedAll = async ({ keep = false, quiet = false } = {}) => {
   log('📇 Seeding contacts...');
   const contacts = await seedContacts(users, leads, properties);
 
+  log('🏢 Seeding project inventory...');
+  const units = await seedUnits(users, projects, contacts);
+
   log('🌱 Seeding prospects...');
   const prospects = await seedProspects(users);
 
@@ -869,5 +1007,5 @@ export const seedAll = async ({ keep = false, quiet = false } = {}) => {
   log('✉️  Seeding mailbox and messages...');
   await seedMessages(users, leads, contacts);
 
-  return { users, properties, leads, projects, contacts, prospects, siteVisits };
+  return { users, properties, leads, projects, units, contacts, prospects, siteVisits };
 };

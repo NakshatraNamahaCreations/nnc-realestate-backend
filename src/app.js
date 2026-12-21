@@ -17,6 +17,7 @@ import dashboardRoutes from './routes/dashboardRoutes.js';
 import contactRoutes from './routes/contactRoutes.js';
 import prospectRoutes from './routes/prospectRoutes.js';
 import projectRoutes from './routes/projectRoutes.js';
+import unitRoutes from './routes/unitRoutes.js';
 import siteVisitRoutes from './routes/siteVisitRoutes.js';
 import messageRoutes from './routes/messageRoutes.js';
 
@@ -71,6 +72,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/contacts', contactRoutes);
 app.use('/api/prospects', prospectRoutes);
 app.use('/api/projects', projectRoutes);
+app.use('/api/units', unitRoutes);
 app.use('/api/site-visits', siteVisitRoutes);
 app.use('/api/messages', messageRoutes);
 
